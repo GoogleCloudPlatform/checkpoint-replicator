@@ -12,14 +12,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from blake3 import blake3
+from collections.abc import Collection
 import os
+
+from blake3 import blake3
 from metrics_manager import QUICK_BUCKETS, MetricManager
 from time_block import TimeBlock
 from util import file_digest
 
 
-def dir_digest(path):
+def dir_digest(path: str | os.PathLike, *, exclude: Collection[str] = ()) -> tuple[str, int]:
     """Compute a digest of a directory tree.
 
     This algorithm ensures that the digest of a directory is:
@@ -27,8 +29,12 @@ def dir_digest(path):
     - Filename-independent: Only the content of the files is hashed, not the directory structure itself.
     - Content-dependent: Any change in the content of the directory or its subdirectories will result in a different digest.
 
+    Args:
+        path: Root directory to digest.
+        exclude: Entry names to skip at the top level of ``path`` (not applied recursively).
+
     The algorithm is as follows:
-    1. For each entry in the directory:
+    1. For each entry in the directory (excluding top-level names in ``exclude``):
         a. If the entry is a directory, recursively compute its digest.
         b. If the entry is a file, compute its digest.
     2. Compute the digest of sorted digests of all children, separated by newlines.
@@ -40,6 +46,8 @@ def dir_digest(path):
         total_size = 0
 
         for entry in sorted(os.listdir(path)):
+            if entry in exclude:
+                continue
             entry_path = os.path.join(path, entry)
 
             if os.path.isdir(entry_path):

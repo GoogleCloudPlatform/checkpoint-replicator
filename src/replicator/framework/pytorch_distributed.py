@@ -21,7 +21,7 @@ import util
 from file_naming import *
 from file_watching import start_regex_file_watcher
 
-from .orbax import _wait_for_local_save
+from .orbax import BACKUP_REQUESTED_FILE, _wait_for_local_save
 
 
 # sample dir name is: local/123
@@ -37,13 +37,14 @@ def wait_for_local_save(config, file_notifications):
 
 
 def backup_requested(save_files) -> bool:
-    # PyTorch checkpoints carry no per-step directives for the replicator
-    return False
+    """Return whether the step directory contains the explicit backup marker."""
+    [save_dir] = save_files
+    return Path(save_dir, BACKUP_REQUESTED_FILE).is_file()
 
 
 def hash_file(save_dir):
     logging.warning(f"Hashing {save_dir} as a regular dir")
-    hash, _size = merkle.dir_digest(save_dir)
+    hash, _size = merkle.dir_digest(save_dir, exclude={BACKUP_REQUESTED_FILE})
     return hash
 
 
